@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Grundschul-Pinball</title>
+<meta name="description" content="Ein Flipperspiel zum Thema Grundschule, gemalt wie mit Buntstift in ein Schulheft. Man schießt die Kugel über den Pausenhof ins Klassenzimmer, trifft Ziele für Mathe, Deutsch und Sport und löst die große Pause mit drei Kugeln aus. Danach folgen Diktat oder Hausmeister-Alarm, Aufräumen und ein Schulfest mit Feuerwerk. Stempelkarte mit freischaltbaren Kugeln und Herausforderung per Code. Am Ende gibt es ein lustiges Zeugnis. Pinball, Flipper, Arcade, Browserspiel für Tastatur, Touch und Controller mit Vibration.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fffef9">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="symbol-192.png">
+<link rel="apple-touch-icon" href="symbol-192.png">
+<style>
+html{overscroll-behavior:none}
+@font-face{font-family:"Patrick Hand";src:url(patrick-hand.woff2) format("woff2");font-display:swap}
+:root{color-scheme:light;--tinte:#2b3f7a;--rot:#d9382f;--papier:#fffef9}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;color:var(--tinte);font:19px/1.35 "Patrick Hand","Comic Sans MS",cursive;overflow:hidden;
+  background:#fffef9 linear-gradient(#c6d8f1 1px,transparent 1px) 0 0/22px 22px;background-image:linear-gradient(#c6d8f1 1px,transparent 1px),linear-gradient(90deg,#c6d8f1 1px,transparent 1px)}
+#seite{height:100dvh;display:flex;justify-content:center;gap:44px;padding:8px}
+#spielteil{--h:calc(100dvh - 82px);width:min(100%,calc(var(--h)*415/720));display:flex;flex-direction:column;justify-content:center;gap:4px}
+header{display:flex;align-items:end;justify-content:space-between;gap:8px;line-height:1.05}
+header div{display:flex;flex-direction:column}
+header span{font-size:15px;white-space:nowrap}
+header b{font-size:19px;font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap}
+#punkte{font-size:27px;color:var(--rot)}
+#faktor{font-style:normal;font-size:17px;color:var(--tinte);background:#ffd83a;border-radius:7px;padding:0 6px}
+button{font:inherit;color:var(--tinte);background:var(--papier);border:2.5px solid var(--tinte);border-radius:14px 9px 16px 8px/9px 15px 8px 14px;min-height:44px;padding:2px 12px;cursor:pointer;touch-action:manipulation}
+button:hover{background:#fff1b8}
+button:focus-visible,input:focus-visible{outline:3px solid #f59a2f;outline-offset:2px}
+button.gross{font-size:26px;padding:6px 26px;background:#ffd95e}
+button.gross:hover{background:#ffc928}
+button:disabled{opacity:.6}
+header .knoepfe{flex-direction:row;gap:6px}
+header button{font-size:15px;padding:0 6px;white-space:nowrap}
+#feld{position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100%;aspect-ratio:415/720;outline:none}
+.blatt{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;gap:12px;padding:16px;background:rgba(255,254,249,.55)}
+.karte{background:var(--papier);border:3.5px solid var(--tinte);border-radius:18px 10px 20px 9px/10px 19px 9px 17px;padding:18px 20px;max-width:340px;box-shadow:4px 6px 0 rgba(43,63,122,.16)}
+h1,h2{font-weight:400;line-height:1.05;margin:0}
+h1{font-size:40px}h2{font-size:29px}
+p{margin:8px 0}
+.fenster{position:fixed;inset:0;z-index:2;overflow-y:auto;overscroll-behavior:contain;display:block;background:rgba(43,63,122,.35);touch-action:pan-y;user-select:auto;-webkit-user-select:auto}
+.fenster .karte{max-width:430px;margin:auto;text-align:left;padding:18px 24px 20px}
+.fenster h2{font-size:42px;text-align:center}
+h3{font-weight:400;font-size:25px;line-height:1.1;margin:18px 0 4px}
+.reihe{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.reihe>*{flex:1 1 auto}
+#start .reihe{justify-content:center}#start .reihe button{font-size:18px;padding:0 8px}
+.stempel{list-style:none;margin:10px 0 4px;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;justify-items:center}
+.stempel li{width:100%;max-width:58px;aspect-ratio:1;border:2.5px dashed #9aa9d0;border-radius:50%;display:grid;place-content:center;font-size:20px;color:#7583ab}
+.stempel .da{border:3px solid var(--rot);color:var(--rot);transform:rotate(calc(var(--i)*17deg - 40deg));font-size:26px;background:#fff0ee}
+.stempel .neu{background:#ffe45c;animation:druck .35s calc(var(--k)*.18s) backwards}
+@keyframes druck{from{transform:scale(2.2);opacity:0}}
+@media (prefers-reduced-motion:reduce){.stempel .neu{animation:none}}
+.klein{color:#51649b;font-size:17px;margin:4px 0}
+#kugeln{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+#kugeln button{display:grid;justify-items:center;align-content:start;gap:3px;padding:8px 2px;font-size:15px;line-height:1.1}
+#kugeln canvas{width:40px;height:40px;aspect-ratio:1}
+#kugeln [aria-pressed=true]{background:#ffe45c}
+#kugeln .zu{opacity:.45}
+#kugeln .waehlbar{border-color:var(--rot)}
+#meincode,#codefeld{border:2.5px solid var(--tinte);border-radius:10px;background:#fff;padding:0 10px;letter-spacing:.02em}
+#meincode{flex:1 1 170px;width:0}
+#ergebnis{background:#ffe45c;padding:6px 10px;border-radius:10px;margin:10px 0 0}
+#codemeldung{min-height:26px;color:var(--rot)}
+.schule{text-align:center;margin:0 0 6px;color:#51649b}
+.kopf{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;justify-content:space-between;border-bottom:3px solid var(--tinte);padding-bottom:6px}
+.kopf label{display:flex;align-items:center;gap:6px;flex:1 1 170px}
+input{font:inherit;color:inherit;background:none;border:0;border-bottom:2px dotted #8492b8;width:100%;height:44px;padding:0 4px}
+input::placeholder{color:#7583ab}
+#zpunkte{color:var(--rot);font-size:23px;white-space:nowrap}
+#noten{list-style:none;margin:0;padding:0}
+#noten li{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #c6d8f1;padding:5px 6px}
+#noten b{display:block;font-weight:400;font-size:23px;line-height:1.1}
+#noten span{color:#51649b;font-size:17px}
+#noten strong{font-weight:400;font-size:40px;line-height:1}
+.gut{color:#2b8a48}.schlecht{color:var(--rot)}
+.unten{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:8px}
+#stempel{color:var(--rot);border:3px solid;border-radius:50%;width:88px;height:88px;display:grid;place-content:center;transform:rotate(-14deg);font-size:21px;flex:none}
+aside{display:none;width:270px;align-self:center}
+aside h2{margin-bottom:4px}
+aside ol,aside ul{margin:0 0 12px;padding-left:22px}
+aside li{margin:3px 0}
+#aufgabe{min-height:52px;margin:0 0 6px;color:var(--rot)}
+.jetzt{background:linear-gradient(transparent 15%,#ffe45c 15% 90%,transparent 90%)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:7px 12px;margin:8px 0 0;align-items:center}
+dt{border:2px solid var(--tinte);border-radius:8px;background:var(--papier);padding:0 8px;text-align:center}
+dd{margin:0}
+.nurfinger{display:none}
+@media (pointer:coarse){.nurfinger{display:block}.nurtasten{display:none}}
+@media (min-width:860px) and (pointer:fine){aside{display:block}#start .nurtasten{display:none}}
+</style>
+</head>
+<body>
+<main id="seite">
+  <section id="spielteil" aria-label="Flippertisch">
+    <header>
+      <div><span>Punkte <i id="faktor" hidden>x2</i></span><b id="punkte">0</b></div>
+      <div><span>Kugel</span><b id="kugel">1/3</b></div>
+      <div><span id="rekordtitel">Rekord</span><b id="rekord">0</b></div>
+      <div class="knoepfe"><button id="ton" type="button">Ton aus</button><button id="pause" type="button">Halt</button></div>
+    </header>
+    <div id="feld">
+      <canvas id="tisch" width="415" height="720" tabindex="-1" role="img" aria-label="Flippertisch mit Pausenhof und Klassenzimmer"></canvas>
+      <div id="start" class="blatt">
+        <div class="karte">
+          <h1>Grundschul-Pinball</h1>
+          <p>Triff Mathe, Deutsch und Sport je dreimal. Dann läutet der Gong, und nach der Pause warten neue Missionen. Was gelb leuchtet, gibt Punkte.</p>
+          <p class="nurtasten">Pfeile links und rechts: Flipper. Leertaste halten: Abschuss. Pfeil hoch: Rütteln.</p>
+          <p class="nurfinger">Links oder rechts tippen: Flipper. Nach unten ziehen: Abschuss. Nach oben wischen: Rütteln.</p>
+          <p class="klein padinfo"></p>
+          <button id="los" class="gross" type="button">Los geht’s</button>
+          <div class="reihe"><button type="button" data-auf="karte">Stempelkarte</button><button type="button" data-auf="duell">Herausforderung</button><button type="button" class="vib" hidden></button></div>
+        </div>
+      </div>
+      <div id="halt" class="blatt" hidden>
+        <div class="karte"><h2>Angehalten</h2><p>Bitte leise sein.</p><button id="weiter" class="gross" type="button">Weiter</button><p class="klein padinfo"></p><button type="button" class="vib" hidden></button></div>
+      </div>
+    </div>
+  </section>
+  <aside>
+    <h2 id="mission">Schultag</h2>
+    <p id="aufgabe">Triff Mathe, Deutsch und Sport je dreimal.</p>
+    <ol id="ablauf"><li data-m="schultag" class="jetzt">Schultag</li><li data-m="pause">Große Pause</li><li data-m="diktat alarm">Diktat oder Hausmeister-Alarm</li><li data-m="aufraeumen">Aufräumen</li><li data-m="schulfest finale">Schulfest</li></ol>
+    <h2>Extrapunkte</h2>
+    <ul><li>Alle 4 Bänke in 5 Sekunden: Bonus</li><li>Hüpfspiel 1 bis 5 in 14 Sekunden: 20 Sekunden lang Punkte mal 2</li><li>Lautsprecher am Ende des Gangs über Mathe: Jeder 3. Treffer gibt einen Bonus</li></ul>
+    <h2>Spickzettel</h2>
+    <dl id="tasten"><dt>← →</dt><dd>Flipper</dd><dt>Leertaste</dt><dd>halten und loslassen: Abschuss</dd><dt>↑</dt><dd>Rütteln (kostet Betragen)</dd><dt>P</dt><dd>Anhalten</dd><dt>M</dt><dd>Ton an oder aus</dd></dl>
+    <dl id="knoepfe" hidden><dt data-knopf="flipper">LT RT</dt><dd>Flipper</dd><dt data-knopf="schuss">A</dt><dd>halten und loslassen: Abschuss</dd><dt>Stick</dt><dd>rechten Stick ziehen, halten und loslassen: Abschuss</dd><dt data-knopf="ruetteln">X Y</dt><dd>Rütteln (kostet Betragen)</dd><dt data-knopf="pause">Menü</dt><dd>Anhalten</dd></dl>
+  </aside>
+</main>
+<div id="zeugnis" class="fenster" hidden>
+  <div class="karte" role="dialog" aria-label="Zeugnis">
+    <h2>Zeugnis</h2><p class="schule">Grundschule am Flippertisch<br><span id="gekommen"></span></p>
+    <div class="kopf"><label for="name">Name:<input id="name" maxlength="24" placeholder="hier eintragen" autocomplete="off"></label><span id="zpunkte"></span></div>
+    <ul id="noten"></ul>
+    <div class="unten"><p id="bemerkung"></p><div id="stempel">gesehen</div></div>
+    <p id="ergebnis" hidden></p>
+    <div class="reihe"><button id="nochmal" class="gross" type="button">Nochmal spielen</button></div>
+    <h3 id="stempeltitel">Stempelkarte</h3>
+    <ol class="stempel" id="stempelkurz"></ol>
+    <p class="klein" id="stempelneu"></p>
+    <h3>Fordere jemanden heraus</h3>
+    <div class="reihe"><input id="meincode" readonly aria-label="Dein Code"><button id="kopieren" type="button">Nachricht kopieren</button></div>
+    <div class="reihe"><button type="button" data-auf="karte" id="zurkarte">Stempelkarte</button><button type="button" data-auf="duell">Code eingeben</button></div>
+  </div>
+</div>
+<div id="karte" class="fenster" hidden>
+  <div class="karte" role="dialog" aria-label="Stempelkarte">
+    <h2>Stempelkarte</h2>
+    <ol class="stempel" id="stempelgross"></ol>
+    <p class="klein" id="kartenstand"></p>
+    <h3>Deine Kugeln</h3>
+    <div id="kugeln"></div>
+    <h3>Dafür gibt es Stempel</h3>
+    <p class="klein">Jede geschaffte Mission, das Feuerwerk, ein neuer Rekord, mindestens zwei Einsen im Zeugnis und eine gewonnene Herausforderung. Die Karte ist nur in diesem Browser gespeichert.</p>
+    <div class="reihe"><button class="gross" type="button" data-zu="karte">Fertig</button></div>
+  </div>
+</div>
+<div id="duell" class="fenster" hidden>
+  <div class="karte" role="dialog" aria-label="Herausforderung">
+    <h2>Herausforderung</h2>
+    <p>Hat dir jemand einen Code geschickt? Füg ihn hier ein und versuch, die Punktzahl zu schlagen.</p>
+    <input id="codefeld" aria-label="Code eingeben" placeholder="z. B. MIA-52300-…" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <p id="codemeldung" role="status"></p>
+    <div class="reihe"><button id="annehmen" class="gross" type="button">Annehmen</button><button id="absagen" type="button" hidden>Beenden</button><button type="button" data-zu="duell">Zurück</button></div>
+    <p class="klein">Deinen eigenen Code zum Verschicken bekommst du nach jeder Runde unter dem Zeugnis.</p>
+  </div>
+</div>
+<script src="kern.js"></script>
+<script src="extras.js"></script>
+<script src="ton.js"></script>
+<script src="controller.js"></script>
+<script src="spiel.js"></script>
+<script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
+</body>
+</html>
