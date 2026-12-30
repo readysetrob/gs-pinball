@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Grundschul-Pinball</title>
-<meta name="description" content="Ein Flipperspiel zum Thema Grundschule, gemalt wie mit Buntstift in ein Schulheft. Man schießt die Kugel über den Pausenhof ins Klassenzimmer, trifft Ziele für Mathe, Deutsch und Sport und löst die große Pause mit drei Kugeln aus. Danach folgen Diktat oder Hausmeister-Alarm, Aufräumen und ein Schulfest mit Feuerwerk. Stempelkarte mit freischaltbaren Kugeln und Herausforderung per Code. Am Ende gibt es ein lustiges Zeugnis. Pinball, Flipper, Arcade, Browserspiel für Tastatur, Touch und Controller mit Vibration.">
+<meta name="description" content="Ein Flipperspiel zum Thema Grundschule, gemalt wie mit Buntstift in ein Schulheft. Man schießt die Kugel über den Pausenhof ins Klassenzimmer, trifft Ziele für Mathe, Deutsch und Sport und löst die große Pause mit drei Kugeln aus. Danach folgen weitere Missionen bis zum Schulfest. Stempelkarte mit freischaltbaren Kugeln und Herausforderung per Code. Zweiter Tisch: die Turnhalle mit Trampolinen, Körben, Völkerball und Bundesjugendspielen. Am Ende gibt es ein lustiges Zeugnis oder eine Urkunde. Browserspiel für Tastatur, Touch und Controller.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#fffef9">
 <link rel="manifest" href="manifest.webmanifest">
@@ -47,6 +47,8 @@ p{margin:8px 0}
 h3{font-weight:400;font-size:25px;line-height:1.1;margin:18px 0 4px}
 .reihe{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
 .reihe>*{flex:1 1 auto}
+#tischwahl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}#tischwahl button{padding:2px 4px}#tischwahl [aria-pressed=true]{background:#ffe45c;border-width:3.5px}
+.urkunde>.karte{box-shadow:inset 0 0 0 5px var(--papier),inset 0 0 0 8px #e39a12,4px 6px 0 rgba(43,63,122,.16);padding:26px 28px 24px}.urkunde h2::after{content:"★";display:grid;place-content:center;width:74px;height:74px;margin:8px auto 2px;border:4px solid var(--tinte);border-radius:50%;background:#ffc928;color:var(--papier);-webkit-text-stroke:2px var(--tinte);font-size:42px;line-height:1}.urkunde[data-stufe="1"] h2::after{background:#c3ccdd}.urkunde[data-stufe="0"] h2::after{background:#d99a5b}.urkunde h2{font-size:clamp(32px,9.5vw,40px)}
 #start .reihe{justify-content:center}#start .reihe button{font-size:18px;padding:0 8px}
 .stempel{list-style:none;margin:10px 0 4px;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;justify-items:center}
 .stempel li{width:100%;max-width:58px;aspect-ratio:1;border:2.5px dashed #9aa9d0;border-radius:50%;display:grid;place-content:center;font-size:20px;color:#7583ab}
@@ -107,7 +109,9 @@ dd{margin:0}
       <div id="start" class="blatt">
         <div class="karte">
           <h1>Grundschul-Pinball</h1>
-          <p>Triff Mathe, Deutsch und Sport je dreimal. Dann läutet der Gong, und nach der Pause warten neue Missionen. Was gelb leuchtet, gibt Punkte.</p>
+          <div id="tischwahl" role="group" aria-label="Tisch aussuchen"><button type="button" data-tisch="schule" aria-pressed="true">Klassenzimmer</button><button type="button" data-tisch="halle" aria-pressed="false">Turnhalle</button></div>
+          <p data-nur="schule">Triff Mathe, Deutsch und Sport je dreimal. Dann läutet der Gong, und nach der Pause warten neue Missionen. Was gelb leuchtet, gibt Punkte.</p>
+          <p data-nur="halle" hidden>Wärm dich auf und triff jedes Gerät einmal. Danach startet die Trillerpfeife jede Mission, bis zu den Bundesjugendspielen. Was gelb leuchtet, gibt Punkte.</p>
           <p class="nurtasten">Pfeile links und rechts: Flipper. Leertaste halten: Abschuss. Pfeil hoch: Rütteln.</p>
           <p class="nurfinger">Links oder rechts tippen: Flipper. Nach unten ziehen: Abschuss. Nach oben wischen: Rütteln.</p>
           <p class="klein padinfo"></p>
@@ -123,22 +127,25 @@ dd{margin:0}
   <aside>
     <h2 id="mission">Schultag</h2>
     <p id="aufgabe">Triff Mathe, Deutsch und Sport je dreimal.</p>
-    <ol id="ablauf"><li data-m="schultag" class="jetzt">Schultag</li><li data-m="pause">Große Pause</li><li data-m="diktat alarm">Diktat oder Hausmeister-Alarm</li><li data-m="aufraeumen">Aufräumen</li><li data-m="schulfest finale">Schulfest</li></ol>
+    <ol id="ablauf-halle" data-nur="halle" hidden><li data-m="aufwaermen">Aufwärmen</li><li data-m="basketball">Basketball *</li><li data-m="voelkerball">Völkerball *</li><li data-m="elemente">Feuer, Wasser, Sturm *</li><li data-m="aufraeumen">Aufräumen</li><li data-m="finale">Bundesjugendspiele</li></ol>
+    <p class="klein" data-nur="halle" hidden>* in ausgeloster Reihenfolge</p>
+    <ol id="ablauf" data-nur="schule"><li data-m="schultag" class="jetzt">Schultag</li><li data-m="pause">Große Pause</li><li data-m="diktat alarm">Diktat oder Hausmeister-Alarm</li><li data-m="aufraeumen">Aufräumen</li><li data-m="schulfest finale">Schulfest</li></ol>
     <h2>Extrapunkte</h2>
-    <ul><li>Alle 4 Bänke in 5 Sekunden: Bonus</li><li>Hüpfspiel 1 bis 5 in 14 Sekunden: 20 Sekunden lang Punkte mal 2</li><li>Lautsprecher am Ende des Gangs über Mathe: Jeder 3. Treffer gibt einen Bonus</li></ul>
+    <ul data-nur="halle" hidden><li>Sprungkasten: Vier Treffer öffnen den Geheimgang. Er gibt 2.000 Punkte und endet im Geräteraum</li><li>Ball in der Hallenecke: Schieß ihn frei, dann gibt es eine Extrakugel</li></ul>
+    <ul data-nur="schule"><li>Alle 4 Bänke in 5 Sekunden: Bonus</li><li>Hüpfspiel 1 bis 5 in 14 Sekunden: 20 Sekunden lang Punkte mal 2</li><li>Lautsprecher am Ende des Gangs über Mathe: Jeder 3. Treffer gibt einen Bonus</li></ul>
     <h2>Spickzettel</h2>
-    <dl id="tasten"><dt>← →</dt><dd>Flipper</dd><dt>Leertaste</dt><dd>halten und loslassen: Abschuss</dd><dt>↑</dt><dd>Rütteln (kostet Betragen)</dd><dt>P</dt><dd>Anhalten</dd><dt>M</dt><dd>Ton an oder aus</dd></dl>
-    <dl id="knoepfe" hidden><dt data-knopf="flipper">LT RT</dt><dd>Flipper</dd><dt data-knopf="schuss">A</dt><dd>halten und loslassen: Abschuss</dd><dt>Stick</dt><dd>rechten Stick ziehen, halten und loslassen: Abschuss</dd><dt data-knopf="ruetteln">X Y</dt><dd>Rütteln (kostet Betragen)</dd><dt data-knopf="pause">Menü</dt><dd>Anhalten</dd></dl>
+    <dl id="tasten"><dt>← →</dt><dd>Flipper</dd><dt>Leertaste</dt><dd>halten und loslassen: Abschuss</dd><dt>↑</dt><dd>Rütteln (kostet <span data-nur="schule">Betragen</span><span data-nur="halle" hidden>Fairness</span>)</dd><dt>P</dt><dd>Anhalten</dd><dt>M</dt><dd>Ton an oder aus</dd></dl>
+    <dl id="knoepfe" hidden><dt data-knopf="flipper">LT RT</dt><dd>Flipper</dd><dt data-knopf="schuss">A</dt><dd>halten und loslassen: Abschuss</dd><dt>Stick</dt><dd>rechten Stick ziehen, halten und loslassen: Abschuss</dd><dt data-knopf="ruetteln">X Y</dt><dd>Rütteln (kostet <span data-nur="schule">Betragen</span><span data-nur="halle" hidden>Fairness</span>)</dd><dt data-knopf="pause">Menü</dt><dd>Anhalten</dd></dl>
   </aside>
 </main>
 <div id="zeugnis" class="fenster" hidden>
   <div class="karte" role="dialog" aria-label="Zeugnis">
-    <h2>Zeugnis</h2><p class="schule">Grundschule am Flippertisch<br><span id="gekommen"></span></p>
+    <h2 id="ztitel">Zeugnis</h2><p class="schule"><span id="zschule">Grundschule am Flippertisch</span><br><span id="gekommen"></span></p>
     <div class="kopf"><label for="name">Name:<input id="name" maxlength="24" placeholder="hier eintragen" autocomplete="off"></label><span id="zpunkte"></span></div>
     <ul id="noten"></ul>
     <div class="unten"><p id="bemerkung"></p><div id="stempel">gesehen</div></div>
     <p id="ergebnis" hidden></p>
-    <div class="reihe"><button id="nochmal" class="gross" type="button">Nochmal spielen</button></div>
+    <div class="reihe"><button id="nochmal" class="gross" type="button">Nochmal spielen</button><button id="wechseln" type="button">Anderer Tisch</button></div>
     <h3 id="stempeltitel">Stempelkarte</h3>
     <ol class="stempel" id="stempelkurz"></ol>
     <p class="klein" id="stempelneu"></p>
@@ -155,7 +162,7 @@ dd{margin:0}
     <h3>Deine Kugeln</h3>
     <div id="kugeln"></div>
     <h3>Dafür gibt es Stempel</h3>
-    <p class="klein">Jede geschaffte Mission, das Feuerwerk, ein neuer Rekord, mindestens zwei Einsen im Zeugnis und eine gewonnene Herausforderung. Die Karte ist nur in diesem Browser gespeichert.</p>
+    <p class="klein">Jede geschaffte Mission, das Feuerwerk, die Bundesjugendspiele, ein neuer Rekord, mindestens zwei Einsen im Zeugnis oder eine Ehrenurkunde und eine gewonnene Herausforderung. Die Karte ist nur in diesem Browser gespeichert.</p>
     <div class="reihe"><button class="gross" type="button" data-zu="karte">Fertig</button></div>
   </div>
 </div>
@@ -166,13 +173,15 @@ dd{margin:0}
     <input id="codefeld" aria-label="Code eingeben" placeholder="z. B. MIA-52300-…" autocomplete="off" autocapitalize="characters" spellcheck="false">
     <p id="codemeldung" role="status"></p>
     <div class="reihe"><button id="annehmen" class="gross" type="button">Annehmen</button><button id="absagen" type="button" hidden>Beenden</button><button type="button" data-zu="duell">Zurück</button></div>
-    <p class="klein">Deinen eigenen Code zum Verschicken bekommst du nach jeder Runde unter dem Zeugnis.</p>
+    <p class="klein">Deinen eigenen Code zum Verschicken bekommst du nach jeder Runde unter dem Zeugnis oder der Urkunde.</p>
   </div>
 </div>
 <script src="kern.js"></script>
+<script src="halle-kern.js"></script>
 <script src="extras.js"></script>
 <script src="ton.js"></script>
 <script src="controller.js"></script>
+<script src="halle.js"></script>
 <script src="spiel.js"></script>
 <script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
 </body>

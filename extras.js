@@ -44,14 +44,15 @@ const Extras = (() => {
   // ---------- Herausforderung ----------
   const ZEICHEN = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   function pruefe(text) { let h = 7; for (const z of text) h = (h * 31 + z.codePointAt(0)) % 1021; return ZEICHEN[h >> 5] + ZEICHEN[h & 31]; }
-  function code(name, punkte) {
+  // Codes der Turnhalle tragen ein H vor der Punktzahl
+  function code(name, punkte, tisch = "schule") {
     const n = (name || "").toUpperCase().replace(/[^A-ZÄÖÜ0-9]+/g, ".").replace(/^\.+/, "").slice(0, 12).replace(/\.+$/, "") || "GAST";
-    return n + "-" + punkte + "-" + pruefe(n + punkte);
+    const p = (tisch === "halle" ? "H" : "") + punkte; return n + "-" + p + "-" + pruefe(n + p);
   }
   function lesen(text) {               // findet den Code auch in einer ganzen eingefuegten Nachricht
-    for (const m of String(text).toUpperCase().matchAll(/([A-ZÄÖÜ0-9.]{1,12})\s*-\s*(\d{1,9})\s*-\s*([A-Z0-9]{2})(?![A-Z0-9])/g)) {
-      const n = m[1].replace(/^\.+/, ""), p = Number(m[2]);
-      if (p > 0 && pruefe(n + p) === m[3]) return { name: n, punkte: p, code: n + "-" + p + "-" + m[3] };
+    for (const m of String(text).toUpperCase().matchAll(/([A-ZÄÖÜ0-9.]{1,12})\s*-\s*(H?\d{1,9})\s*-\s*([A-Z0-9]{2})(?![A-Z0-9])/g)) {
+      const n = m[1].replace(/^\.+/, ""), p = Number(m[2].replace("H", "")), w = (m[2][0] === "H" ? "H" : "") + p;
+      if (p > 0 && pruefe(n + w) === m[3]) return { name: n, punkte: p, tisch: w[0] === "H" ? "halle" : "schule", code: n + "-" + w + "-" + m[3] };
     }
     return null;
   }

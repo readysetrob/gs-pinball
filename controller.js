@@ -9,6 +9,10 @@ const Pad = (() => {
     ziel: [90, 0.3, 0.6, 2], bumper: [90, 0.5, 0.7, 2], schleuder: [90, 0.6, 0.4, 2], sache: [120, 0.2, 0.7, 2], schutz: [150, 0.3, 0.5, 2],
     rampe: [220, 0.2, 0.6, 3], durchsage: [100, 0.5, 0.6, 2], tor: [70, 0.4, 0.2, 2], regen: [350, 0.3, 0.5, 4], wort: [200, 0.4, 0.7, 3], stand: [200, 0.4, 0.7, 3], ruetteln: [240, 1, 1, 3], fehler: [250, 0.5, 0, 3],
     fach: [250, 0.7, 0.5, 4], klasse: [300, 0.6, 0.8, 4], huepfen: [300, 0.6, 0.8, 4], schluessel: [300, 0.6, 0.8, 4], geschafft: [400, 0.8, 0.8, 5], verloren: [450, 0.9, 0.2, 5],
+    // Turnhalle
+    trampolin: [90, 0.5, 0.7, 2], korb: [160, 0.3, 0.8, 3], kasten: [100, 0.7, 0.3, 2], matte: [120, 0.25, 0.1, 1], seil: [300, 0.1, 0.3, 1], bankein: [250, 0.15, 0.35, 1], garage: [150, 0.5, 0.3, 2], spuckt: [160, 0.7, 0.6, 3], torzu: [70, 0.4, 0.2, 2],
+    eck: [90, 0.5, 0.7, 2], gangein: [250, 0.3, 0.7, 3],
+    figur: [160, 0.6, 0.7, 3], kronentreffer: [220, 0.8, 0.7, 3], gerettet: [220, 0.4, 0.8, 3], geraet: [120, 0.3, 0.7, 2], pfiff: [200, 0.2, 0.9, 3], dachball: [500, 0.8, 1, 5], gang: [200, 0.4, 0.7, 3], klingel: [300, 0.5, 0.3, 3], vorhang: [400, 0.3, 0.3, 2],
     pause: [700, 0.8, 0.8, 6], finale: [900, 1, 1, 6], test: [300, 0.7, 0.7, 6],
   };
   let aktiv = null, gesperrt = false, vibriert = true, defekt = false, bis = 0, vorrang = 0, alt = {}, zuletzt = {}, benutzt = -9999;

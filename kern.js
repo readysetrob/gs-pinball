@@ -273,7 +273,7 @@ class Spiel {
     for (const k of this.kugeln) this.bewege(k);
     for (let i = 0; i < this.kugeln.length; i++) for (let j = i + 1; j < this.kugeln.length; j++) {
       const a = this.kugeln[i], b = this.kugeln[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
-      if (d >= 2 * R || d === 0) continue;
+      if (d >= 2 * R || d === 0 || a.weg || b.weg) continue;              // Auf der Langbank, im Gang oder in der Garage gibt es keinen Zusammenstoss
       const nx = dx / d, ny = dy / d, t = (2 * R - d) / 2;
       a.x -= nx * t; a.y -= ny * t; b.x += nx * t; b.y += ny * t;
       const vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
@@ -392,4 +392,4 @@ class Spiel {
     ];
   }
 }
-if (typeof module !== "undefined") module.exports = { TIEF, LAUTSPRECHER, REGEN, TORE, STAENDE, SACHEN, SCHLUESSEL, DIKTAT, VERSTECKE, BAENKE, HUEPF, TAFEL, HOF, FX, FO, Spiel, WAENDE, BUMPER, ZIELE, RAMPE, R, DT, rl, rr };
+if (typeof module !== "undefined") module.exports = { G, VMAX, KUGELN, SCHUTZZEIT, bezier, quad, versetzt, TIEF, LAUTSPRECHER, REGEN, TORE, STAENDE, SACHEN, SCHLUESSEL, DIKTAT, VERSTECKE, BAENKE, HUEPF, TAFEL, HOF, FX, FO, Spiel, WAENDE, BUMPER, ZIELE, RAMPE, R, DT, rl, rr };

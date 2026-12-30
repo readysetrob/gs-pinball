@@ -23,9 +23,14 @@ const zahl = n => n.toLocaleString("de-DE");
 const merke = (k, v) => { try { localStorage.setItem("pinball-" + k, v); } catch {} };
 const hole = k => { try { return localStorage.getItem("pinball-" + k); } catch { return null; } };
 
-const spiel = new Spiel();
+// Zwei Tische: das Klassenzimmer (kern.js, hier gezeichnet) und die Turnhalle (halle-kern.js, halle.js)
+const SPIELE = { schule: new Spiel(), halle: new Halle.Spiel() };
+let tisch = hole("tisch") === "halle" ? "halle" : "schule", spiel = SPIELE[tisch];
+const inHalle = () => tisch === "halle", info = m => (inHalle() ? halle.MISSION : MISSION)[m];
+const leseRekord = () => Math.max(0, parseInt(hole(inHalle() ? "rekord-halle" : "rekord"), 10) || 0);
+const gegner = () => Extras.gegner?.tisch === tisch ? Extras.gegner : null;   // Herausforderungen gelten nur an ihrem Tisch
 let zustand = "start";             // start, spiel, halt, zeugnis
-let rekord = Math.max(0, parseInt(hole("rekord"), 10) || 0);
+let rekord = leseRekord();
 let stumm = hole("stumm") === "1";
 let laden = 0, laedt = false;      // Spannung des Abschusses, 0 bis 1
 let ueberholt = false, hinweis = null, funken = [], naechsteRakete = 0, meldung = null, zettel = [], schnipsel = [], wackel = 0, glockeBis = 0, uhr = 0;
@@ -43,12 +48,12 @@ const groesse = new ResizeObserver(passeAn); groesse.observe(leinwand);
 
 // ---------- Ablauf ----------
 function starte() {
-  Ton.start(); Ton.stumm(stumm); Ton.halt(false); Ton.pausenlaerm(false);
-  spiel.reset(); spiel.flippe(0, false); spiel.flippe(1, false); spiel.ereignisse.length = 0; zeigeMission("schultag");
+  Ton.start(); Ton.raum(inHalle()); Ton.stumm(stumm); Ton.halt(false); Ton.pausenlaerm(false);
+  spiel.reset(); spiel.flippe(0, false); spiel.flippe(1, false); spiel.ereignisse.length = 0; halle.neu(); meldung = null; stempelBild = null; zeigeMission(inHalle() ? "aufwaermen" : "schultag");
   zettel = []; schnipsel = []; funken = []; laden = 0; laedt = false; zustand = "spiel";
   for (const id of ["start", "zeugnis", "halt", "karte", "duell"]) $(id).hidden = true;
   Extras.neueRunde(); ueberholt = false;
-  sage("Guten Morgen!", "Ein neuer Schultag"); leinwand.focus({ preventScroll: true });
+  if (inHalle()) { sage("Sportstunde!", "Alle in die Halle"); Ton.spiele("h_pfiff"); } else sage("Guten Morgen!", "Ein neuer Schultag"); leinwand.focus({ preventScroll: true });
 }
 function halte(an) {
   if (an && zustand === "spiel") { zustand = "halt"; $("halt").hidden = false; Ton.halt(true); Pad.ruhe(); loslassen(); $("weiter").focus(); }
@@ -63,6 +68,7 @@ function stempel(grund, x = 66, y = 681) { Extras.stempel(grund); stempelBild = 
 let stempelBild = null;
 function verarbeite(e) {
   Pad.fuehle(e);
+  if (inHalle() && halle.verarbeite(e)) return;
   switch (e.typ) {
     case "bumper": huepf[e.i] = 1; zettelchen(e.x, e.y - 28, "+" + e.p, TINTE, 17); Ton.spiele("bumper", e); break;
     case "ziel": blitz.set(e.fach + e.i, 1); zettelchen(e.fach === "mathe" ? 62 : e.fach === "sport" ? 316 : e.x, e.y + (e.fach === "deutsch" ? 28 : 0), "+" + e.p, FARBE[e.fach]); Ton.spiele(e.fach); break;
@@ -96,9 +102,9 @@ function verarbeite(e) {
 }
 function aktuell() { return spiel.mission || (spiel.finale ? "finale" : "pause"); }
 function zeigeMission(m) {
-  hinweis = { text: MISSION[m][1], bis: uhr + 6 };
-  $("mission").textContent = MISSION[m][0]; $("aufgabe").textContent = MISSION[m][1];
-  for (const li of $("ablauf").children) li.className = li.dataset.m.split(" ").includes(m) ? "jetzt" : "";
+  hinweis = { text: info(m)[1], bis: uhr + (inHalle() ? 5 : 6) };
+  $("mission").textContent = info(m)[0]; $("aufgabe").textContent = info(m)[1];
+  for (const li of $(inHalle() ? "ablauf-halle" : "ablauf").children) li.className = li.dataset.m.split(" ").includes(m) ? "jetzt" : "";
 }
 function konfetti() {
   if (ruhig) return;
@@ -114,46 +120,50 @@ function bemerkung(n, name) {
   if (schlecht.note <= 2) return wer + " " + LOB[best.fach] + ". Die Lehrkraft ist sprachlos.";
   return wer + " " + LOB[best.fach] + ". " + TADEL[schlecht.fach];
 }
-let noten = [];
+let noten = [], urkunde = null;
+const bemerke = () => { const n = $("name").value.trim(); $("bemerkung").textContent = urkunde ? halle.bemerkung(urkunde, n) : bemerkung(noten, n); };
 function zeigeZeugnis() {
-  zustand = "zeugnis"; noten = spiel.zeugnis();
-  const neu = spiel.punkte > rekord, g = Extras.gegner;
+  if (zustand === "halt") { $("halt").hidden = true; Ton.halt(false); }   // gerade noch angehalten, die Runde ist aber schon zu Ende
+  zustand = "zeugnis"; urkunde = inHalle() ? spiel.urkunde() : null; noten = urkunde ? urkunde.zeilen : spiel.zeugnis();
+  $("zeugnis").classList.toggle("urkunde", !!urkunde); $("zeugnis").dataset.stufe = urkunde ? urkunde.stufe : "";
+  $("ztitel").textContent = urkunde ? urkunde.titel : "Zeugnis"; $("zschule").textContent = urkunde ? "Bundesjugendspiele am Flippertisch" : "Grundschule am Flippertisch";
+  const neu = spiel.punkte > rekord, g = gegner();
   if (neu && rekord > 0) Extras.stempel("Rekord");
-  if (noten.filter(n => n.note === 1).length >= 2) Extras.stempel("zwei Einsen");
+  if (urkunde ? urkunde.stufe === 2 : noten.filter(n => n.note === 1).length >= 2) Extras.stempel(urkunde ? "Ehrenurkunde" : "zwei Einsen");
   $("ergebnis").hidden = !g;
   if (g) {
     const d = spiel.punkte - g.punkte;
     if (d > 0) { const zaehlt = Extras.gewinne(); if (zaehlt) Extras.stempel("Herausforderung"); $("ergebnis").textContent = "Gewonnen! Du hast " + g.name + " um " + zahl(d) + " Punkte geschlagen." + (zaehlt ? "" : " Den Stempel dafür hast du schon."); Extras.fordere(null); }
     else $("ergebnis").textContent = d === 0 ? "Gleichstand mit " + g.name + "! Ein Punkt mehr, und du gewinnst." : g.name + " führt noch mit " + zahl(-d) + " Punkten. Versuch es gleich noch mal!";
   }
-  if (neu) { rekord = spiel.punkte; merke("rekord", rekord); }
+  if (neu) { rekord = spiel.punkte; merke(inHalle() ? "rekord-halle" : "rekord", rekord); }
   $("zpunkte").textContent = zahl(spiel.punkte) + " Punkte";
   $("stempel").textContent = neu ? "Rekord!" : "gesehen";
   $("noten").replaceChildren(...noten.map(n => {
     const li = document.createElement("li"), d = document.createElement("div"), b = document.createElement("b"), s = document.createElement("span"), g = document.createElement("strong");
     b.textContent = n.fach; s.textContent = n.text; g.textContent = n.note; g.className = n.note === 1 ? "gut" : n.note >= 5 ? "schlecht" : "";
-    d.append(b, s); li.append(d, g); return li;
+    d.append(b, s); li.append(d); if (!urkunde) li.append(g); return li;
   }));
-  $("bemerkung").textContent = bemerkung(noten, $("name").value.trim());
-  $("gekommen").textContent = "Schultag " + spiel.schultag + ", gekommen bis: " + MISSION[spiel.weit][0];
+  bemerke();
+  $("gekommen").textContent = (urkunde ? "Sportstunde " + spiel.stunde : "Schultag " + spiel.schultag) + ", gekommen bis: " + info(spiel.weit)[0];
   zeigeCode(); zeigeKarte();
   $("zeugnis").hidden = false; $("zeugnis").scrollTop = 0; Ton.spiele("ende");
   $("nochmal").disabled = true; setTimeout(() => { $("nochmal").disabled = false; }, 700);
 }
 $("name").value = hole("name") || "";
-$("name").addEventListener("input", () => { const n = $("name").value.trim(); merke("name", n); if (noten.length) { $("bemerkung").textContent = bemerkung(noten, n); zeigeCode(); } });
+$("name").addEventListener("input", () => { const n = $("name").value.trim(); merke("name", n); if (noten.length) { bemerke(); zeigeCode(); } });
 
 // ---------- Stempelkarte und Herausforderung ----------
 const SEITE = location.origin + location.pathname;
 function zeigeCode() {
   const da = spiel.punkte > 0; $("kopieren").disabled = !da;
-  $("meincode").value = da ? Extras.code($("name").value.trim(), spiel.punkte) : "Dafür brauchst du Punkte";
+  $("meincode").value = da ? Extras.code($("name").value.trim(), spiel.punkte, tisch) : "Dafür brauchst du Punkte";
   $("kopieren").textContent = "Nachricht kopieren";
 }
 $("meincode").onfocus = () => { $("meincode").select(); if (spiel.punkte > 0) Extras.merkeEigenen($("meincode").value); };
 $("kopieren").onclick = async () => {
   const code = $("meincode").value; Extras.merkeEigenen(code);
-  try { await navigator.clipboard.writeText("Ich habe " + zahl(spiel.punkte) + " Punkte im Grundschul-Pinball! Schlag mich mit dem Code " + code + "\n" + SEITE); $("kopieren").textContent = "Kopiert!"; }
+  try { await navigator.clipboard.writeText("Ich habe " + zahl(spiel.punkte) + " Punkte im Grundschul-Pinball" + (inHalle() ? " in der Turnhalle" : "") + "! Schlag mich mit dem Code " + code + "\n" + SEITE); $("kopieren").textContent = "Kopiert!"; }
   catch { $("meincode").focus(); $("kopieren").textContent = "Code markiert, bitte selbst kopieren"; }
 };
 function male(liste, nurNeu) {
@@ -178,13 +188,13 @@ function zeigeKarte() {
 }
 function zeigeDuell() {
   const g = Extras.gegner; $("absagen").hidden = !g; $("codefeld").value = "";
-  $("codemeldung").textContent = g ? "Läuft gerade: Schlag " + g.name + " mit " + zahl(g.punkte) + " Punkten!" : "";
+  $("codemeldung").textContent = g ? "Läuft gerade: Schlag " + g.name + " mit " + zahl(g.punkte) + " Punkten" + (g.tisch === "halle" ? " in der Turnhalle!" : " im Klassenzimmer!") : "";
 }
 $("annehmen").onclick = () => {
   const g = Extras.lesen($("codefeld").value);
   if (!g) { $("codemeldung").textContent = $("codefeld").value.trim() ? "Der Code stimmt nicht. Hast du dich vertippt?" : "Bitte erst einen Code eingeben."; return; }
   if (Extras.istEigener(g.code)) { $("codemeldung").textContent = "Das ist dein eigener Code. Schick ihn jemand anderem!"; return; }
-  Extras.fordere(g); Ton.start(); starte(); sage("Schlag " + g.name + "!", zahl(g.punkte) + " Punkte", 3);
+  Extras.fordere(g); waehleTisch(g.tisch); Ton.start(); starte(); sage("Schlag " + g.name + "!", zahl(g.punkte) + " Punkte", 3);
 };
 $("codefeld").addEventListener("keydown", e => { if (e.key === "Enter") $("annehmen").click(); });
 $("absagen").onclick = () => { Extras.fordere(null); zeigeDuell(); };
@@ -247,6 +257,17 @@ $("ton").onclick = () => { tonUm(); $("ton").blur(); };
 $("pause").onclick = () => halte(zustand === "spiel");
 $("weiter").onclick = () => halte(false);
 $("los").onclick = $("nochmal").onclick = starte;
+
+// ---------- Tischwahl ----------
+function waehleTisch(t) {
+  tisch = t; spiel = SPIELE[t]; merke("tisch", t); rekord = leseRekord(); meldung = hinweis = null; zettel = []; schnipsel = []; funken = [];
+  for (const b of document.querySelectorAll("[data-tisch]")) b.setAttribute("aria-pressed", b.dataset.tisch === t);
+  for (const x of document.querySelectorAll("[data-nur]")) x.hidden = x.dataset.nur !== t;
+  leinwand.setAttribute("aria-label", t === "halle" ? "Flippertisch Turnhalle mit Geräten und Körben" : "Flippertisch mit Pausenhof und Klassenzimmer");
+  zeigeMission(t === "halle" ? "aufwaermen" : "schultag"); hinweis = null;
+}
+document.querySelectorAll("[data-tisch]").forEach(b => b.onclick = () => waehleTisch(b.dataset.tisch));
+$("wechseln").onclick = () => { $("zeugnis").hidden = true; $("start").hidden = false; zustand = "start"; waehleTisch(inHalle() ? "schule" : "halle"); $("los").focus({ preventScroll: true }); };
 
 // ---------- Controller ----------
 const STOCKZEIT = 2;               // Sekunden, die der rechte Stick bis zur vollen Kraft gezogen werden muss
@@ -409,7 +430,7 @@ function missionsbild() {   // was die laufende Mission zusaetzlich auf den Tisc
   }
 }
 function feuerwerk(dt) {
-  if (spiel.finale && !ruhig && uhr > naechsteRakete && zustand === "spiel") {
+  if (spiel.finale && !inHalle() && !ruhig && uhr > naechsteRakete && zustand === "spiel") {
     naechsteRakete = uhr + 0.45 + Math.random() * 0.5; Ton.spiele("rakete");
     const x = 60 + Math.random() * 270, y = 60 + Math.random() * 300, f = ["#e85a7a", "#ffc928", "#3f9fe0", "#3fa35b", "#a34fd0"][Math.floor(Math.random() * 5)];
     for (let i = 0; i < 26; i++) { const w = i / 26 * 6.283, v = 70 + Math.random() * 60; funken.push({ x, y, vx: Math.cos(w) * v, vy: Math.sin(w) * v, t: 0, f }); }
@@ -419,7 +440,7 @@ function feuerwerk(dt) {
   c.globalAlpha = 1;
 }
 function hinweiszeile() {   // Aufgabe in ein bis zwei Zeilen zwischen den Schleudern
-  if (!hinweis || uhr > hinweis.bis || !spiel.laeuft) return;
+  if (!hinweis || uhr > hinweis.bis || !spiel.laeuft || (inHalle() && meldung && uhr < meldung.bis)) return;
   const zeilen = [""]; c.font = "17px " + SCHRIFT;
   for (const w of hinweis.text.split(" ")) { const z = (zeilen.at(-1) + " " + w).trim(); if (c.measureText(z).width > 168 && zeilen.at(-1)) zeilen.push(w); else zeilen[zeilen.length - 1] = z; }
   zeilen.forEach((z, i) => schrift(z, 189, 545 + TIEF + i * 19 - (zeilen.length > 2 ? 10 : 0), 17, "#d9382f"));
@@ -433,10 +454,7 @@ function rampenpfeile() {   // Lauflicht nach oben
   });
 }
 const beruehrung = matchMedia("(pointer: coarse)").matches;
-function zeichne(dt) {
-  const k = leinwand.width / 415;
-  c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, 415, 720); c.lineCap = c.lineJoin = "round";
-  if (wackel > 0) { wackel = Math.max(0, wackel - dt * 4); if (!ruhig) c.translate(Math.sin(uhr * 90) * 5 * wackel, Math.cos(uhr * 70) * 3 * wackel); }
+function maleKlassenzimmer(dt) {
   if (bild.naturalWidth) c.drawImage(bild, 0, 0, 415, 720);
   // Glocke und Kinder
   const laeutet = uhr < glockeBis; c.save(); c.globalAlpha = laeutet ? 1 : 0.5; c.translate(190, 38); c.rotate(laeutet ? Math.sin(uhr * 22) * 0.35 : 0); figur(0, -34, 0, 1); c.restore();
@@ -457,6 +475,17 @@ function zeichne(dt) {
   }
   for (const z of ZIELE) { const b = blitz.get(z.fach + z.i) || 0; if (b > 0) { blitz.set(z.fach + z.i, b - dt * 3); c.fillStyle = "rgba(255,226,80," + b * 0.9 + ")"; c.beginPath(); c.arc(z.x, z.y, 17, 0, 7); c.fill(); ausschnitt(z.x, z.y, z.fach === "deutsch" ? 27 : 17, z.fach === "deutsch" ? 17 : 27, 1 + b * 0.15); } }
   regenbild(); tafel(); hinweiszeile();
+}
+function maleKugel(b, dt) {
+  const v = Math.hypot(b.vx, b.vy);
+  if (v > 250) { c.beginPath(); c.moveTo(b.x, b.y); c.lineTo(b.x - b.vx * 0.03, b.y - b.vy * 0.03); c.lineWidth = 11; c.strokeStyle = "rgba(43,63,122,.16)"; c.stroke(); }
+  b.dreh = (b.dreh || 0) + b.vx * dt / R; Extras.kugel(c, Extras.karte.kugel, b.x, b.y, R, b.dreh);
+}
+function zeichne(dt) {
+  const k = leinwand.width / 415;
+  c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, 415, 720); c.lineCap = c.lineJoin = "round";
+  if (wackel > 0) { wackel = Math.max(0, wackel - dt * 4); if (!ruhig) c.translate(Math.sin(uhr * 90) * 5 * wackel, Math.cos(uhr * 70) * 3 * wackel); }
+  if (inHalle()) { halle.unten(dt); hinweiszeile(); } else maleKlassenzimmer(dt);
   if (spiel.schutz > 0 && !spiel.schutzBenutzt && !spiel.pause && spiel.laeuft && spiel.kugeln.some(b => !b.bahn)) text("Schutzzeit " + Math.ceil(spiel.schutz), 189, 612 + TIEF, 17, "#2b8a48");
   // Abschuss: Bleistift
   const zug = laden * 34; c.save(); c.translate(376.5, 653 + zug);
@@ -470,10 +499,10 @@ function zeichne(dt) {
     c.beginPath(); c.moveTo(f.x + (x - f.x) * 0.2, f.y + (y - f.y) * 0.2 - 2.5); c.lineTo(f.x + (x - f.x) * 0.85, f.y + (y - f.y) * 0.85 - 2.5); c.lineWidth = 2; c.strokeStyle = "rgba(255,255,255,.55)"; c.stroke();
     c.beginPath(); c.arc(f.x, f.y, 3.5, 0, 7); c.fillStyle = "#ffe58a"; c.fill();
   }
-  for (const b of spiel.kugeln) {
-    const v = Math.hypot(b.vx, b.vy);
-    if (v > 250) { c.beginPath(); c.moveTo(b.x, b.y); c.lineTo(b.x - b.vx * 0.03, b.y - b.vy * 0.03); c.lineWidth = 11; c.strokeStyle = "rgba(43,63,122,.16)"; c.stroke(); }
-    b.dreh = (b.dreh || 0) + b.vx * dt / R; Extras.kugel(c, Extras.karte.kugel, b.x, b.y, R, b.dreh);
+  for (const b of spiel.kugeln) if (!b.weg || b.weg.art === "garage" || b.weg.art === "seil") maleKugel(b, dt);
+  if (inHalle()) {                 // Langbank und Geheimgang: Die Kugel laeuft ueber der Bank, im Gang ist sie nur zu ahnen
+    c.globalAlpha = 0.3; for (const b of spiel.kugeln) if (b.weg?.art === "gang") maleKugel(b, dt); c.globalAlpha = 1;
+    halle.darueber(); for (const b of spiel.kugeln) if (b.weg?.art === "bank") maleKugel(b, dt);
   }
   zettel = zettel.filter(z => (z.t += dt) < 0.9);
   for (const z of zettel) { c.globalAlpha = Math.min(1, (0.9 - z.t) * 3); c.font = z.gross + "px " + SCHRIFT; c.textAlign = "center"; c.lineWidth = 4; c.strokeStyle = "#fffef9"; c.strokeText(z.text, z.x, z.y - z.t * 26); text(z.text, z.x, z.y - z.t * 26, z.gross, z.farbe); }
@@ -488,6 +517,12 @@ function zeichne(dt) {
   schnipsel = schnipsel.filter(s => s.y < 730);
   for (const s of schnipsel) { s.x += s.vx * dt; s.y += s.vy * dt; s.w += dt * 5; c.save(); c.translate(s.x, s.y); c.rotate(s.w); c.fillStyle = s.f; c.fillRect(-4, -2.5, 8, 5); c.restore(); }
 }
+const abschusshilfe = () => Pad.da ? Pad.namen.schuss + " halten" : beruehrung ? "nach unten ziehen" : "Leertaste halten";
+const halle = Turnhalle({ c, spiel: SPIELE.halle, uhr: () => uhr, ruhig, leuchte, rahmen, schrift, text, sage, zettelchen, stempel, konfetti, zahl, TINTE, SCHRIFT, zeigeMission, abschusshilfe,
+  meldung: () => meldung && uhr < meldung.bis ? meldung : null, hinweise: () => hinweis && uhr < hinweis.bis,
+  ohneHinweis() { hinweis = null; },
+  warte() { hinweis = null; $("mission").textContent = "Pause"; $("aufgabe").textContent = "Triff die Trillerpfeife, dann beginnt die nächste Mission."; for (const li of $("ablauf-halle").children) li.className = ""; } });
+waehleTisch(tisch);
 let vorher = 0, rest = 0, gezeigt = "";
 function bildLauf(t) {
   const dt = Math.min(0.05, (t - vorher) / 1000 || 0); vorher = t; steuere(dt); tick(dt); requestAnimationFrame(bildLauf);
@@ -501,10 +536,10 @@ function tick(dt) {
     spiel.ereignisse.length = 0;
   }
   zeichne(zustand === "halt" ? 0 : dt);
-  const g = Extras.gegner;
+  const g = gegner();
   if (g && zustand === "spiel" && !ueberholt && spiel.punkte > g.punkte) { ueberholt = true; sage("Überholt!", g.name + " ist geschlagen", 2.6); Ton.spiele("schulfest"); konfetti(); }
-  const neu = zahl(spiel.punkte) + "|" + spiel.kugelNr + "|" + zahl(g ? g.punkte : Math.max(rekord, spiel.punkte)) + "|" + (g ? (ueberholt ? "Geschlagen" : "Schlag " + g.name) : "Rekord");
-  if (neu !== gezeigt) { gezeigt = neu; const [p, n, r, titel] = neu.split("|"); $("rekordtitel").textContent = titel; $("punkte").textContent = p; $("kugel").textContent = n + "/3"; $("rekord").textContent = r; }
+  const neu = zahl(spiel.punkte) + "|" + spiel.kugelNr + "/" + (spiel.kugelzahl || 3) + "|" + zahl(g ? g.punkte : Math.max(rekord, spiel.punkte)) + "|" + (g ? (ueberholt ? "Geschlagen" : "Schlag " + g.name) : "Rekord");
+  if (neu !== gezeigt) { gezeigt = neu; const [p, n, r, titel] = neu.split("|"); $("rekordtitel").textContent = titel; $("punkte").textContent = p; $("kugel").textContent = n; $("rekord").textContent = r; }
   const f = spiel.laeuft ? spiel.faktor() : 1; $("faktor").hidden = f < 2; $("faktor").textContent = "x" + f;
 }
 requestAnimationFrame(bildLauf);

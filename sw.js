@@ -1,7 +1,7 @@
 // Macht das Spiel offline spielbar: legt alle Dateien beim ersten Besuch im Browser ab.
 // STAND und DATEIEN setzt das Bauskript ein; ein neuer STAND ersetzt die alten Dateien.
-const VORSATZ = "grundschul-pinball-", LAGER = VORSATZ + "03dbaed42b";
-const DATEIEN = ["./","index.html","spiel.js","manifest.webmanifest","kern.js","extras.js","ton.js","controller.js","tisch.webp","elemente.webp","figuren.webp","sachen.webp","patrick-hand.woff2","symbol-192.png","symbol-512.png","symbol-rund-512.png"];
+const VORSATZ = "grundschul-pinball-", LAGER = VORSATZ + "2e14d8cc88";
+const DATEIEN = ["./","index.html","spiel.js","manifest.webmanifest","kern.js","extras.js","ton.js","controller.js","tisch.webp","elemente.webp","figuren.webp","sachen.webp","halle-kern.js","halle.js","halle-boden.webp","halle-elemente.webp","halle-teile.webp","halle-oben.webp","halle-figuren.webp","patrick-hand.woff2","symbol-192.png","symbol-512.png","symbol-rund-512.png"];
 self.addEventListener("install", e => {
   self.skipWaiting();
   e.waitUntil(caches.open(LAGER).then(l => l.addAll(DATEIEN.map(d => new Request(d, { cache: "reload" })))));

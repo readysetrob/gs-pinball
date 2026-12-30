@@ -10,6 +10,7 @@ const Ton = (() => {
         const komp = ac.createDynamicsCompressor(); aus.connect(komp); komp.connect(ac.destination);
         rausch = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
         const d = rausch.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        raum(inHalle);
       }
       if (ac.state === "suspended") ac.resume();
     } catch { ac = null; }
@@ -34,7 +35,47 @@ const Ton = (() => {
   function glocke(f, wann, laut) {
     for (const [m, l, d] of [[1, 1, 2.4], [2.01, 0.5, 1.6], [2.99, 0.3, 1.1], [4.2, 0.15, 0.6]]) klang("sine", f * m, f * m * 0.999, d, laut * l, wann);
   }
+  // Turnhalle: Alle Geraeusche bekommen Hall, dazu mischen wir sie ueber einen Faltungshall bei
+  let hall = null, inHalle = false;
+  function raum(an) {
+    inHalle = an; if (!ac) return;
+    if (!hall && an) {
+      const l = ac.sampleRate * 1.3, b = ac.createBuffer(2, l, ac.sampleRate), f = ac.createConvolver();
+      for (const k of [0, 1]) { const d = b.getChannelData(k); for (let i = 0; i < l; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / l, 3.2); }
+      f.buffer = b; hall = ac.createGain(); aus.connect(f); f.connect(hall); hall.connect(ac.destination);
+    }
+    if (hall) hall.gain.value = an ? 0.16 : 0;
+  }
+  const quietsch = (f, laut, wann = 0) => { klang("sawtooth", f, f * 1.35, 0.07, laut * 0.25, wann, 0.01); zisch(f * 1.6, 9, 0.08, laut, wann, "bandpass", 0.01); };   // Turnschuh auf Hallenboden
+  const jubel = (n, dauer, laut, wann = 0) => { for (let i = 0; i < n; i++) { const w = Math.random() * dauer; zisch(1000 + Math.random() * 900, 1.2, 0.03, laut * (1 - w / dauer * 0.8), wann + w); } zisch(850, 0.6, dauer, laut * 0.45, wann, "bandpass", dauer * 0.25); };
+  const trillern = (dauer, laut, wann = 0) => { const t = ac.currentTime + wann, o = klang("sine", 2850, 2780, dauer, laut, wann, 0.015), m = ac.createOscillator(), mg = ac.createGain(); m.frequency.value = 34; mg.gain.value = 210; m.connect(mg); mg.connect(o.frequency); m.start(t); m.stop(t + dauer + 0.05); };
+  const HALLENTON = {
+    h_flipper() { quietsch(1250 + Math.random() * 350, 0.3); zisch(300, 1, 0.04, 0.4); },
+    h_schleuder() { quietsch(900, 0.35); klang("triangle", 190, 380, 0.09, 0.3); },
+    h_trampolin({ i = 0 }) { const f = 150 + i * 50; klang("sine", f, f * 2.1, 0.13, 0.6); klang("sine", f * 2, f * 1.1, 0.22, 0.35, 0.12); zisch(420, 3, 0.09, 0.25); },
+    h_korb() { for (let i = 0; i < 5; i++) zisch(2600 + i * 500, 1.5, 0.06, 0.3, i * 0.035, "bandpass", 0.01); jubel(26, 0.7, 0.16, 0.2); },
+    h_bank() { for (let i = 0; i < 9; i++) zisch(260 + i * 22, 4, 0.05, 0.5, i * 0.06); },
+    h_gang() { klang("sine", 520, 130, 0.5, 0.35, 0, 0.02); for (let i = 0; i < 7; i++) zisch(240, 3, 0.05, 0.5, 0.25 + i * 0.11); },
+    h_seil() { for (let i = 0; i < 6; i++) klang("sawtooth", 150 + i * 38, 185 + i * 42, 0.1, 0.07, i * 0.2, 0.03); },
+    h_matte() { zisch(320, 0.6, 0.3, 0.6, 0, "lowpass", 0.02); zisch(1300, 0.5, 0.28, 0.1, 0.04, "bandpass", 0.05); },
+    h_kasten({ rest = 1 }) { klang("triangle", 210, 130, 0.09, 0.6); zisch(700, 3, 0.05, 0.4); if (!rest) for (let i = 1; i < 5; i++) { klang("triangle", 170 - i * 15, 90, 0.1, 0.5, i * 0.09); zisch(500, 2, 0.06, 0.4, i * 0.09); } },
+    h_tor() { for (let i = 0; i < 12; i++) zisch(i % 2 ? 1100 : 800, 3, 0.03, 0.35, i * 0.045); },
+    h_torzu() { klang("triangle", 140, 100, 0.14, 0.35); zisch(900, 5, 0.12, 0.35); },
+    h_plopp() { klang("sine", 220, 700, 0.09, 0.6); zisch(1200, 1, 0.03, 0.2); },
+    h_eck() { klang("sine", 330, 130, 0.12, 0.55); for (let i = 0; i < 5; i++) zisch(2400 + Math.random() * 2000, 2, 0.015, 0.3, i * 0.025); },
+    h_ball() { zisch(1500, 0.8, 0.05, 0.6); klang("sine", 260, 110, 0.12, 0.6); },
+    h_fanfare() { [[523, 0], [523, 0.12], [523, 0.24], [784, 0.36]].forEach(([f, w], i) => { klang("sawtooth", f, f, i === 3 ? 0.4 : 0.1, 0.1, w, 0.01); klang("square", f * 1.005, f, i === 3 ? 0.4 : 0.1, 0.05, w, 0.01); }); },
+    h_feuer() { for (let i = 0; i < 45; i++) zisch(1800 + Math.random() * 3000, 2, 0.012, 0.35, Math.random() * 1.3); zisch(300, 0.5, 1.3, 0.25, 0, "lowpass", 0.2); },
+    h_wasser() { for (let i = 0; i < 14; i++) { const f = 500 + Math.random() * 900; klang("sine", f, f * 1.7, 0.06, 0.2, i * 0.08 + Math.random() * 0.04); } zisch(1600, 0.5, 1.2, 0.07, 0, "bandpass", 0.2); },
+    h_sturm() { for (const [w, f] of [[0, 420], [0.35, 640], [0.8, 480]]) zisch(f, 6, 0.8, 0.8, w, "bandpass", 0.35); },
+    h_motor() { klang("sawtooth", 95, 105, 1.6, 0.07, 0, 0.15); klang("square", 190, 208, 1.6, 0.025, 0, 0.15); zisch(700, 2, 1.6, 0.06, 0, "bandpass", 0.2); },
+    h_pfiff() { trillern(0.38, 0.17); },
+    h_start() { zisch(900, 0.4, 0.28, 1, 0, "lowpass"); zisch(2600, 0.6, 0.12, 0.6); jubel(110, 2.4, 0.22, 0.35); },
+    h_jubel() { jubel(50, 1.2, 0.2, 0.15); },
+    h_verloren() { const o = 0.9; klang("sine", 2500, 1500, o, 0.12, 0, 0.05); klang("sine", 2530, 1490, o, 0.05, 0, 0.05); },
+  };
   const K = {
+    ...HALLENTON,
     abschuss({ kraft = 0.6 }) {            // Lineal an der Tischkante
       for (let i = 0; i < 9; i++) klang("triangle", 95 + i * 14 + kraft * 40, 80 + i * 14, 0.05, 0.4 * Math.pow(0.8, i), i * 0.042);
       zisch(1800, 1, 0.04, 0.3);
@@ -84,6 +125,7 @@ const Ton = (() => {
   }
   function kindRuft() {
     if (!laerm || !ac) return;
+    if (ac.state !== "running") return void setTimeout(kindRuft, 300);   // angehalten: sonst rufen beim Weiterspielen alle auf einmal
     const f = 420 + Math.random() * 420, t = ac.currentTime, o = ac.createOscillator(), b = ac.createBiquadFilter(), g = huelle(t, 0.05, 0.35, 0.06);
     o.type = "sawtooth"; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * (1.1 + Math.random() * 0.4), t + 0.14); o.frequency.linearRampToValueAtTime(f * 0.85, t + 0.35);
     b.type = "bandpass"; b.frequency.value = 900 + Math.random() * 1400; b.Q.value = 3;
@@ -104,7 +146,7 @@ const Ton = (() => {
       setTimeout(() => { try { l.quelle.stop(); l.disconnect(); } catch {} }, 1500);
     }
   }
-  return { start, spiele, get laeuft() { return ac?.state === "running"; }, pausenlaerm, namen: Object.keys(K),
+  return { start, spiele, raum, get laeuft() { return ac?.state === "running"; }, pausenlaerm, namen: Object.keys(K),
     halt(an) { if (ac) an ? ac.suspend() : ac.resume(); },
     stumm(an) { stumm = an; if (aus) aus.gain.value = an ? 0 : 0.7; } };
 })();
